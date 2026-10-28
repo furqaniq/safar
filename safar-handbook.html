@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safar Handbook</title>
+<meta name="description" content="How to ride, drive and run Safar: step-by-step guides for passengers, drivers and admins.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@100..150,400..900&family=Hanken+Grotesk:wght@400..800&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --indigo: #1e2150; --indigo-soft: #e8e9f3;
+  --emerald: #0a6b47; --emerald-soft: #e3f1ea;
+  --marigold: #f2a900; --marigold-soft: #fdf3d6;
+  --rose: #d23a6e; --rose-soft: #fbe6ee;
+  --signal: #c21f2b; --signal-soft: #fbe9ea;
+  --paper: #f2f3ee; --sheet: #fff;
+  --muted: #5d6077; --line: #dcdee6;
+  --font-display: 'Anybody', system-ui, sans-serif;
+  --font-body: 'Hanken Grotesk', system-ui, sans-serif;
+  --font-urdu: 'Noto Nastaliq Urdu', serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; font-family: var(--font-body); background: var(--paper); color: var(--indigo); line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+a { color: var(--emerald); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); font-stretch: 112%; font-weight: 750; line-height: 1.1; letter-spacing: -0.01em; margin: 0 0 .5em; }
+p { margin: 0 0 .75em; }
+
+/* Jhalar: the triangle fringe from Pakistani truck art, as in the app. */
+.header::after, .hero::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 9px;
+  background:
+    conic-gradient(from 135deg at 50% 0, var(--marigold) 90deg, transparent 0) 0 0 / 18px 9px repeat-x,
+    conic-gradient(from 135deg at 50% 0, var(--rose) 90deg, transparent 0) 9px 0 / 18px 9px repeat-x;
+}
+.header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 20px; background: var(--indigo); color: #fff; }
+.brand { display: flex; align-items: baseline; gap: 10px; color: #fff; text-decoration: none; }
+.brand-urdu { font-family: var(--font-urdu); font-size: 1.6rem; line-height: 1.6; color: var(--marigold); }
+.brand-latin { font-family: var(--font-display); font-stretch: 125%; font-weight: 800; font-size: 1.25rem; }
+.header nav { display: flex; gap: 18px; }
+.header nav a { color: #c9cbe3; font-weight: 600; text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+.header nav a:hover { color: #fff; border-bottom-color: var(--marigold); }
+
+.hero { position: relative; background: var(--indigo); color: #fff; padding: 40px 20px 64px; margin-top: 9px; }
+.hero-inner { max-width: 1120px; margin: 0 auto; display: grid; gap: 8px; align-items: center; }
+.hero h1 { font-size: clamp(2rem, 5vw, 3.6rem); font-stretch: 125%; font-weight: 800; max-width: 17ch; }
+.hero p { color: #c9cbe3; max-width: 56ch; font-size: 1.1rem; }
+.title-urdu { font-family: var(--font-urdu); font-weight: 700; color: var(--marigold); font-size: 1.1em; line-height: 1; vertical-align: -0.12em; }
+
+.roles { max-width: 1120px; margin: 36px auto 0; padding: 0 16px; display: grid; gap: 14px; }
+@media (min-width: 720px) { .roles { grid-template-columns: repeat(3, 1fr); } }
+.role { display: block; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; text-decoration: none; color: inherit; border-top: 6px solid var(--c); }
+.role:hover { border-color: var(--c); }
+.role h2 { font-size: 1.25rem; margin-bottom: .25em; }
+.role p { color: var(--muted); margin: 0; }
+
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+section.part { margin-top: 48px; }
+.part-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 3px solid var(--c); padding-bottom: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.part-head h2 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-stretch: 125%; font-weight: 800; margin: 0; }
+.part-head p { color: var(--muted); margin: 0; }
+
+.flows { display: grid; gap: 16px; }
+@media (min-width: 900px) { .flows { grid-template-columns: 1fr 1fr; } .flows .wide { grid-column: 1 / -1; } }
+.flow { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+.flow h3 { font-size: 1.1rem; }
+.flow > p { color: var(--muted); }
+ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+ol.steps > li { counter-increment: s; position: relative; padding: 0 0 14px 40px; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%; background: var(--indigo); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: .85rem; display: grid; place-items: center; }
+ol.steps > li:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 2px; background: var(--line); }
+.see { display: block; margin-top: 4px; font-size: .92rem; color: var(--emerald); }
+.see::before { content: '✓ '; font-weight: 700; }
+.btn { display: inline-block; font-weight: 700; font-size: .9em; padding: 1px 8px; border-radius: 6px; background: var(--indigo-soft); white-space: nowrap; }
+.note { border-radius: 10px; padding: 12px 16px; margin: 12px 0 0; font-size: .95rem; }
+.note.tip { background: var(--marigold-soft); }
+.note.safe { background: var(--rose-soft); }
+.note.test { border: 2px dashed var(--muted); background: var(--sheet); }
+
+/* Ride stages strip, matching the in-app progress strip. */
+.stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 18px; }
+.stage { border-top: 5px solid var(--marigold); padding-top: 6px; font-size: .85rem; }
+.stage b { display: block; font-family: var(--font-display); font-stretch: 112%; font-size: .95rem; }
+.stage:nth-child(2) { border-color: var(--rose); } .stage:nth-child(3) { border-color: var(--emerald); } .stage:nth-child(4) { border-color: var(--indigo); }
+
+table { width: 100%; border-collapse: collapse; background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: .95rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--indigo-soft); font-family: var(--font-display); font-stretch: 112%; }
+tr:last-child td { border-bottom: 0; }
+.table-wrap { overflow-x: auto; }
+
+footer { background: var(--indigo); color: #c9cbe3; text-align: center; padding: 24px 16px; font-size: .9rem; }
+footer .brand-urdu { font-size: 1.3rem; }
+@media (max-width: 560px) { .header nav { gap: 12px; font-size: .9rem; } .stages { grid-template-columns: 1fr 1fr; } }
+@media print { .header { position: static; } .hero, .header, footer { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .flow { break-inside: avoid; } }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <a class="brand" href="#top"><span class="brand-urdu" lang="ur">سفر</span><span class="brand-latin">Safar</span></a>
+  <nav aria-label="Handbook sections">
+    <a href="#passengers">Ride</a>
+    <a href="#drivers">Drive</a>
+    <a href="#admins">Admin</a>
+  </nav>
+</header>
+
+<div class="hero" id="top">
+  <div class="hero-inner">
+    <div>
+      <h1>The <span class="title-urdu" lang="ur">سفر</span> handbook</h1>
+      <p>Everything you can do in Safar, step by step. Pick your role below: passengers book and pay for rides, drivers accept and complete them, and admins keep the whole service running.</p>
+    </div>
+  </div>
+</div>
+
+<div class="roles">
+  <a class="role" href="#passengers" style="--c: var(--marigold)"><h2>I ride</h2><p>Book a ride, offer your own fare, pay, stay safe and rate your driver.</p></a>
+  <a class="role" href="#drivers" style="--c: var(--emerald)"><h2>I drive</h2><p>Sign up, go online, accept requests, complete trips and track earnings.</p></a>
+  <a class="role" href="#admins" style="--c: var(--rose)"><h2>I run Safar</h2><p>Approve drivers, watch the live map, answer SOS alerts and set prices.</p></a>
+</div>
+
+<main>
+
+  <section class="part" style="--c: var(--indigo)">
+    <div class="part-head"><h2>Every ride, in four stops</h2><p>Both the passenger and the driver see this strip during a trip.</p></div>
+    <div class="stages">
+      <div class="stage"><b>Finding a driver</b>Your request goes to nearby drivers, one at a time.</div>
+      <div class="stage"><b>Driver on the way</b>A driver accepted and is heading to your pickup.</div>
+      <div class="stage"><b>Driver arrived</b>Your driver is waiting at the pickup point.</div>
+      <div class="stage"><b>On trip</b>You're on the way to your drop-off.</div>
+    </div>
+  </section>
+
+  <!-- ===================== Passengers ===================== -->
+  <section class="part" id="passengers" style="--c: var(--marigold)">
+    <div class="part-head"><h2>Passengers</h2><p>Getting where you're going.</p></div>
+    <div class="flows">
+
+      <article class="flow">
+        <h3>Create your account</h3>
+        <ol class="steps">
+          <li>Open Safar and press <span class="btn">Get started</span>.</li>
+          <li>Keep <span class="btn">I want to ride</span> selected and fill in your name, email, phone, gender and a password of at least 6 characters.</li>
+          <li>Press <span class="btn">Create account</span>.<span class="see">You'll see "Where to, <i>your name</i>?" next to a map.</span></li>
+        </ol>
+        <p class="note tip">Next time, use <span class="btn">Log in</span> with the same email and password.</p>
+      </article>
+
+      <article class="flow">
+        <h3>Choose where you're going</h3>
+        <ol class="steps">
+          <li>Set your pickup: pick a popular place, type an address in the search box, or tap the map.</li>
+          <li>Set your drop-off the same way.<span class="see">The route appears on the map with the distance, travel time and a price for Car, Mini and Bike.</span></li>
+          <li>Choose a vehicle. Bike is cheapest, Car is the most comfortable.</li>
+        </ol>
+        <p class="note tip">The price you see is locked for 15 minutes, so it won't change when you book.</p>
+      </article>
+
+      <article class="flow wide">
+        <h3>Book a ride</h3>
+        <ol class="steps">
+          <li>Choose how to pay: <span class="btn">Cash</span> to the driver, or <span class="btn">Wallet</span> to pay from your Safar balance.</li>
+          <li>Press <span class="btn">Request Car</span> (or Mini, or Bike).<span class="see">"Finding a driver…" appears. Nearby drivers get your request one at a time, each with 15 seconds to answer.</span></li>
+          <li>A driver accepts.<span class="see">You see their name, rating, car and number plate, and their car moving toward you on the map. Check the plate before you get in.</span></li>
+          <li>Your driver arrives.<span class="see">"Your driver has arrived." Head to the pickup point.</span></li>
+          <li>The driver starts the trip, and you're on your way. You can no longer cancel once the trip has started.</li>
+          <li>At the drop-off the driver completes the trip.<span class="see">A "Trip completed" card shows the final fare. With Wallet, the fare is taken from your balance automatically.</span></li>
+          <li>Rate your driver from 1 to 5 stars, add a tip if you like, and press <span class="btn">Submit rating</span>.</li>
+        </ol>
+        <p class="note tip">If no driver is free, you'll see "No drivers are available right now" after about 90 seconds. Try again in a few minutes.</p>
+      </article>
+
+      <article class="flow">
+        <h3>Offer your own fare</h3>
+        <p>Like bargaining at the curb, but fair for both sides.</p>
+        <ol class="steps">
+          <li>After choosing a route, press <span class="btn">+</span> or <span class="btn">−</span> under "Your offer". Each press changes the price by 5%, up to 20% either way.</li>
+          <li>Request the ride.<span class="see">Drivers see your offer and whether it's above or below the usual price. If one accepts, the trip uses your offer.</span></li>
+        </ol>
+        <p class="note tip">A lower offer may take longer to find a driver.</p>
+      </article>
+
+      <article class="flow">
+        <h3>Cancel a ride</h3>
+        <ol class="steps">
+          <li>While you're waiting for a driver, or while one is on the way, press <span class="btn">Cancel ride</span>.<span class="see">"Your ride was cancelled." and the booking form come back.</span></li>
+        </ol>
+        <p>If your driver cancels, you'll see "The driver cancelled. You can request again."</p>
+      </article>
+
+      <article class="flow">
+        <h3>Use your wallet</h3>
+        <ol class="steps">
+          <li>Open <span class="btn">Wallet</span> in the top bar to see your balance and every payment, top-up and tip.</li>
+          <li>Add money with the top-up buttons.<span class="see">Your balance goes up and a "Top-up" line appears.</span></li>
+          <li>Pay for rides with <span class="btn">Wallet</span>. You need enough balance for the fare before you book.</li>
+        </ol>
+      </article>
+
+      <article class="flow">
+        <h3>See your past trips</h3>
+        <ol class="steps">
+          <li>Open <span class="btn">Trips</span> in the top bar.<span class="see">Every ride with its date, route, fare and how it ended.</span></li>
+        </ol>
+      </article>
+
+      <article class="flow wide" id="safety">
+        <h3>Stay safe</h3>
+        <ol class="steps">
+          <li><b>Women rider.</b> Before booking, tick <span class="btn">Women rider</span> and only women drivers will get your request.</li>
+          <li><b>Share your trip.</b> Once a driver accepts, press <span class="btn">Share trip</span>. Send the copied link to family or friends: they can follow your trip live, see the driver and the car, and don't need an account.</li>
+          <li><b>SOS.</b> If you feel unsafe during a ride, press <span class="btn">SOS</span> and confirm.<span class="see">"SOS sent…" Safar's team is alerted immediately with your ride and location.</span></li>
+        </ol>
+        <p class="note safe">In an emergency, also call 15 (police) or 1122 (rescue). SOS alerts Safar's team; it does not replace emergency services.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ===================== Drivers ===================== -->
+  <section class="part" id="drivers" style="--c: var(--emerald)">
+    <div class="part-head"><h2>Drivers</h2><p>Earning with Safar.</p></div>
+    <div class="flows">
+
+      <article class="flow">
+        <h3>Sign up to drive</h3>
+        <ol class="steps">
+          <li>Press <span class="btn">Get started</span> and choose <span class="btn">I want to drive</span>.</li>
+          <li>Fill in your details, your vehicle (type, make, model, colour, plate), your driving licence number and CNIC.</li>
+          <li>Press <span class="btn">Create account</span>.<span class="see">A yellow notice says your account is waiting for admin approval. Until then, <span class="btn">Go online</span> stays greyed out.</span></li>
+        </ol>
+        <p class="note tip">Once an admin approves you, log in again and you're ready.</p>
+      </article>
+
+      <article class="flow">
+        <h3>Go online</h3>
+        <ol class="steps">
+          <li>Press <span class="btn">Go online</span>. Allow location access so passengers near you can find you.<span class="see">Your status changes to Online, "Waiting for ride requests".</span></li>
+          <li>When you're done for the day, press <span class="btn">Go offline</span>. You won't get requests while offline.</li>
+        </ol>
+      </article>
+
+      <article class="flow wide">
+        <h3>Take a ride</h3>
+        <ol class="steps">
+          <li>A request card appears with a 15-second countdown. It shows the fare, the pickup, the destination and what you keep after Safar's commission.<span class="see">If the passenger offered their own fare, the card says whether it's above or below the usual price.</span></li>
+          <li>Press <span class="btn">Accept</span>, or let it time out to pass. The request moves on to another driver.</li>
+          <li>Drive to the pickup. The passenger sees your car moving on their map.</li>
+          <li>Press <span class="btn">I've arrived</span> when you're at the pickup point.<span class="see">The passenger is told you've arrived.</span></li>
+          <li>When the passenger is in the car, press <span class="btn">Start trip</span>.</li>
+          <li>At the drop-off, press <span class="btn">Complete trip</span>.<span class="see">"Trip completed" with the final fare. Collect cash if the passenger chose Cash; wallet rides are paid automatically.</span></li>
+          <li>Rate your passenger and press <span class="btn">Submit rating</span>.</li>
+        </ol>
+        <p class="note tip">If you can't make it, press <span class="btn">Cancel ride</span> before starting the trip. The passenger is told and can request again.</p>
+      </article>
+
+      <article class="flow">
+        <h3>Track your earnings</h3>
+        <ol class="steps">
+          <li>The <b>Earnings</b> card on your driver screen shows today's take-home pay and trips, the last 7 days, and the commission paid today.</li>
+          <li>Open <span class="btn">Trips</span> to see each ride with "You earned … (commission …)".</li>
+        </ol>
+      </article>
+
+      <article class="flow">
+        <h3>Women-rider requests</h3>
+        <p>Passengers can ask for a woman driver. If you're a woman driver, these requests come to you; other drivers don't see them.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ===================== Admins ===================== -->
+  <section class="part" id="admins" style="--c: var(--rose)">
+    <div class="part-head"><h2>Admins</h2><p>Running the service.</p></div>
+    <div class="flows">
+
+      <article class="flow">
+        <h3>Overview</h3>
+        <p>Your home tab: counts of passengers, drivers, drivers online now, rides, gross bookings and the commission Safar has earned.</p>
+      </article>
+
+      <article class="flow">
+        <h3>Approve drivers</h3>
+        <ol class="steps">
+          <li>Open the <span class="btn">Drivers</span> tab and find drivers marked pending.</li>
+          <li>Check their vehicle, licence and CNIC, then press <span class="btn">Approve</span>.<span class="see">The driver can now go online.</span></li>
+        </ol>
+      </article>
+
+      <article class="flow">
+        <h3>Watch the live map</h3>
+        <p>The <span class="btn">Live map</span> tab shows every online driver's car and every passenger waiting for a ride, updating as they move.</p>
+      </article>
+
+      <article class="flow">
+        <h3>Answer SOS alerts</h3>
+        <ol class="steps">
+          <li>A red "🚨 New SOS alert" banner appears the moment a passenger presses SOS.</li>
+          <li>Open the <span class="btn">SOS</span> tab to see the ride, the people involved and where it happened, then act.</li>
+        </ol>
+      </article>
+
+      <article class="flow">
+        <h3>Review trips</h3>
+        <p>The <span class="btn">Trips</span> tab lists every ride with its status, fare and commission.</p>
+      </article>
+
+      <article class="flow">
+        <h3>Set prices</h3>
+        <ol class="steps">
+          <li>Open <span class="btn">Pricing</span>. Each vehicle type has a base fare, per-km and per-minute rates, a minimum fare and the commission percentage.</li>
+          <li>Change a value and press <span class="btn">Save</span>.<span class="see">New price quotes use it straight away.</span></li>
+        </ol>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ===================== Test mode ===================== -->
+  <section class="part" id="test-mode" style="--c: var(--muted)">
+    <div class="part-head"><h2>🧪 Test mode</h2><p>Try a whole ride on your own, before going live.</p></div>
+    <div class="flows">
+      <article class="flow note test">
+        <h3>As a passenger</h3>
+        <ol class="steps">
+          <li>Choose a pickup and drop-off, then press <span class="btn">Add test drivers near me</span>.<span class="see">Four test cars appear around your pickup.</span></li>
+          <li>Request a ride. A test driver accepts, follows the roads to you, takes you to the drop-off and rates you. A short trip takes about a minute.</li>
+          <li>Press <span class="btn">Remove test drivers</span> when you're done.</li>
+        </ol>
+      </article>
+      <article class="flow note test">
+        <h3>As a driver or admin</h3>
+        <ol class="steps">
+          <li><b>Driver:</b> go online and press <span class="btn">Send me a test ride request</span>. Test passenger Sana requests a ride about 1 km away, and it's offered to you first.</li>
+          <li><b>Admin:</b> on Overview press <span class="btn">Run a test ride</span>, then watch it on the <span class="btn">Live map</span>. Press <span class="btn">Take test drivers offline</span> afterwards.</li>
+        </ol>
+      </article>
+    </div>
+    <p class="note tip">While test drivers are online they can also take real passengers' rides nearby, so always remove them after testing.</p>
+  </section>
+
+  <!-- ===================== Help ===================== -->
+  <section class="part" id="help" style="--c: var(--indigo)">
+    <div class="part-head"><h2>When something's not right</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td>"No drivers are available right now"</td><td>No driver nearby was free. Wait a few minutes and request again, or raise your fare offer.</td></tr>
+          <tr><td>"Not enough wallet balance"</td><td>Top up on the Wallet page, or pay with Cash.</td></tr>
+          <tr><td>The route shows as a dashed straight line</td><td>The map's routing service is busy. Prices still work using a straight-line estimate; try choosing the route again.</td></tr>
+          <tr><td>Driver: requests never arrive</td><td>Check you're Online, your location is allowed, and you're within about 8 km of passengers.</td></tr>
+          <tr><td>Driver: "Go online" is greyed out</td><td>Your account is still waiting for admin approval.</td></tr>
+          <tr><td>"Wrong email or password"</td><td>Check your email and password. Passwords are case-sensitive.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span class="brand-urdu" lang="ur">سفر</span> Safar — have a good trip.
+</footer>
+
+</body>
+</html>

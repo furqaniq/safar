@@ -49,7 +49,7 @@ export class PricingService {
   }
 
   /** Road route from OSRM; falls back to a straight-line estimate if it can't be reached. */
-  private async route(r: RouteDto) {
+  async route(r: RouteDto) {
     const coords = `${r.pickupLng},${r.pickupLat};${r.dropoffLng},${r.dropoffLat}`;
     // The public OSRM server drops requests now and then, so try twice before falling back.
     for (const attempt of [1, 2]) {

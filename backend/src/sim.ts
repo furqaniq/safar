@@ -19,6 +19,7 @@ import { In, Repository } from 'typeorm';
 import { Auth, CurrentUser, JwtUser } from './auth';
 import { LocationDto } from './dto';
 import { Driver, DriverStatus, PaymentMethod, Ride, RideStatus, Role, User, VehicleType } from './entities';
+import { PricingService } from './pricing-wallet';
 import { ACTIVE, RidesService } from './rides';
 
 /**
@@ -66,11 +67,20 @@ function offset(p: Pt, metres: number, bearingDeg: number): Pt {
   };
 }
 
-function stepToward(from: Pt, to: Pt): Pt {
-  const d = distanceM(from, to);
-  if (d <= STEP_M) return to;
-  const f = STEP_M / d;
-  return { lat: from.lat + (to.lat - from.lat) * f, lng: from.lng + (to.lng - from.lng) * f };
+/** Move STEP_M metres along the path, dropping the points that have been passed. */
+function stepAlong(from: Pt, path: Pt[]): Pt {
+  let here = from;
+  let left = STEP_M;
+  while (path.length) {
+    const d = distanceM(here, path[0]);
+    if (d > left) {
+      const f = left / d;
+      return { lat: here.lat + (path[0].lat - here.lat) * f, lng: here.lng + (path[0].lng - here.lng) * f };
+    }
+    here = path.shift()!;
+    left -= d;
+  }
+  return here;
 }
 
 export class SimDriversDto extends LocationDto {
@@ -90,12 +100,15 @@ export class SimService implements OnApplicationBootstrap, OnModuleDestroy {
   private passengerId = '';
   private offerSeenAt = new Map<string, number>();
   private arrivedAt = new Map<string, number>();
+  /** Road path each test driver is following, keyed by driver; `leg` is the ride and stage it was planned for. */
+  private paths = new Map<string, { leg: string; points: Pt[] }>();
 
   constructor(
     @InjectRepository(User) private users: Repository<User>,
     @InjectRepository(Driver) private drivers: Repository<Driver>,
     @InjectRepository(Ride) private rides: Repository<Ride>,
     private ridesService: RidesService,
+    private pricing: PricingService,
   ) {}
 
   get enabled() {
@@ -227,7 +240,7 @@ export class SimService implements OnApplicationBootstrap, OnModuleDestroy {
     if (ride.status === RideStatus.ACCEPTED) {
       const pickup = { lat: ride.pickupLat, lng: ride.pickupLng };
       if (distanceM(here, pickup) < 30) await this.ridesService.arrive(id, ride.id);
-      else await this.ridesService.updateLocation(id, stepToward(here, pickup));
+      else await this.ridesService.updateLocation(id, await this.drive(id, `${ride.id}:pickup`, here, pickup));
     } else if (ride.status === RideStatus.DRIVER_ARRIVED) {
       const since = this.arrivedAt.get(ride.id) ?? now;
       this.arrivedAt.set(ride.id, since);
@@ -238,8 +251,20 @@ export class SimService implements OnApplicationBootstrap, OnModuleDestroy {
     } else if (ride.status === RideStatus.IN_PROGRESS) {
       const drop = { lat: ride.dropoffLat, lng: ride.dropoffLng };
       if (distanceM(here, drop) < 30) await this.ridesService.complete(id, ride.id);
-      else await this.ridesService.updateLocation(id, stepToward(here, drop));
+      else await this.ridesService.updateLocation(id, await this.drive(id, `${ride.id}:dropoff`, here, drop));
     }
+  }
+
+  /** Next position on the road route to the target; the route is fetched once per leg. */
+  private async drive(id: string, leg: string, here: Pt, target: Pt) {
+    let path = this.paths.get(id);
+    if (path?.leg !== leg) {
+      const route = await this.pricing.route({ pickupLat: here.lat, pickupLng: here.lng, dropoffLat: target.lat, dropoffLng: target.lng });
+      const points = (route.geometry ?? []).map(([lat, lng]) => ({ lat, lng }));
+      path = { leg, points: [...points, target] };
+      this.paths.set(id, path);
+    }
+    return stepAlong(here, path.points);
   }
 }
 
