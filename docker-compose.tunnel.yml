@@ -1,0 +1,16 @@
+# Tunnel mode: the backend uses the cloud databases (Neon + Upstash) and is
+# published through a Cloudflare quick tunnel so the Vercel frontend can reach it.
+# Start it with deploy/tunnel/up.sh rather than by hand.
+services:
+  backend:
+    environment:
+      DATABASE_URL: ${CLOUD_DATABASE_URL:?set CLOUD_DATABASE_URL in .env}
+      REDIS_URL: ${REDIS_URL:?set REDIS_URL in .env}
+      JWT_SECRET: ${CLOUD_JWT_SECRET:?set CLOUD_JWT_SECRET in .env}
+
+  tunnel:
+    image: cloudflare/cloudflared:2025.10.0
+    command: tunnel --no-autoupdate --url http://backend:4000
+    depends_on:
+      - backend
+    restart: unless-stopped

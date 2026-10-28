@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safar Deployment</title>
+<meta name="description" content="How Safar is deployed: Vercel frontend, a local backend published through a Cloudflare tunnel, Neon Postgres and Upstash Redis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@100..150,400..900&family=Hanken+Grotesk:wght@400..800&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --indigo: #1e2150; --indigo-soft: #e8e9f3;
+  --emerald: #0a6b47; --emerald-soft: #e3f1ea;
+  --marigold: #f2a900; --marigold-soft: #fdf3d6;
+  --rose: #d23a6e; --rose-soft: #fbe6ee;
+  --signal: #c21f2b; --signal-soft: #fbe9ea;
+  --paper: #f2f3ee; --sheet: #fff;
+  --muted: #5d6077; --line: #dcdee6;
+  --font-display: 'Anybody', system-ui, sans-serif;
+  --font-body: 'Hanken Grotesk', system-ui, sans-serif;
+  --font-urdu: 'Noto Nastaliq Urdu', serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; font-family: var(--font-body); background: var(--paper); color: var(--indigo); line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+a { color: var(--emerald); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); font-stretch: 112%; font-weight: 750; line-height: 1.1; letter-spacing: -0.01em; margin: 0 0 .5em; }
+p { margin: 0 0 .75em; }
+
+/* Jhalar: the triangle fringe from Pakistani truck art, as in the app. */
+.header::after, .hero::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 9px;
+  background:
+    conic-gradient(from 135deg at 50% 0, var(--marigold) 90deg, transparent 0) 0 0 / 18px 9px repeat-x,
+    conic-gradient(from 135deg at 50% 0, var(--rose) 90deg, transparent 0) 9px 0 / 18px 9px repeat-x;
+}
+.header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 20px; background: var(--indigo); color: #fff; }
+.brand { display: flex; align-items: baseline; gap: 10px; color: #fff; text-decoration: none; }
+.brand-urdu { font-family: var(--font-urdu); font-size: 1.6rem; line-height: 1.6; color: var(--marigold); }
+.brand-latin { font-family: var(--font-display); font-stretch: 125%; font-weight: 800; font-size: 1.25rem; }
+.header nav { display: flex; gap: 18px; }
+.header nav a { color: #c9cbe3; font-weight: 600; text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+.header nav a:hover { color: #fff; border-bottom-color: var(--marigold); }
+
+.hero { position: relative; background: var(--indigo); color: #fff; padding: 40px 20px 64px; margin-top: 9px; }
+.hero-inner { max-width: 1120px; margin: 0 auto; display: grid; gap: 8px; align-items: center; }
+.hero h1 { font-size: clamp(2rem, 5vw, 3.6rem); font-stretch: 125%; font-weight: 800; max-width: 17ch; }
+.hero p { color: #c9cbe3; max-width: 56ch; font-size: 1.1rem; }
+.title-urdu { font-family: var(--font-urdu); font-weight: 700; color: var(--marigold); font-size: 1.1em; line-height: 1; vertical-align: -0.12em; }
+
+.roles { max-width: 1120px; margin: 36px auto 0; padding: 0 16px; display: grid; gap: 14px; }
+@media (min-width: 720px) { .roles { grid-template-columns: repeat(3, 1fr); } }
+.role { display: block; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; text-decoration: none; color: inherit; border-top: 6px solid var(--c); }
+.role:hover { border-color: var(--c); }
+.role h2 { font-size: 1.25rem; margin-bottom: .25em; }
+.role p { color: var(--muted); margin: 0; }
+
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+section.part { margin-top: 48px; }
+.part-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 3px solid var(--c); padding-bottom: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.part-head h2 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-stretch: 125%; font-weight: 800; margin: 0; }
+.part-head p { color: var(--muted); margin: 0; }
+
+.flows { display: grid; gap: 16px; }
+@media (min-width: 900px) { .flows { grid-template-columns: 1fr 1fr; } .flows .wide { grid-column: 1 / -1; } }
+.flow { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+.flow h3 { font-size: 1.1rem; }
+.flow > p { color: var(--muted); }
+ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+ol.steps > li { counter-increment: s; position: relative; padding: 0 0 14px 40px; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%; background: var(--indigo); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: .85rem; display: grid; place-items: center; }
+ol.steps > li:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 2px; background: var(--line); }
+.see { display: block; margin-top: 4px; font-size: .92rem; color: var(--emerald); }
+.see::before { content: '✓ '; font-weight: 700; }
+.btn { display: inline-block; font-weight: 700; font-size: .9em; padding: 1px 8px; border-radius: 6px; background: var(--indigo-soft); white-space: nowrap; }
+.note { border-radius: 10px; padding: 12px 16px; margin: 12px 0 0; font-size: .95rem; }
+.note.tip { background: var(--marigold-soft); }
+.note.safe { background: var(--rose-soft); }
+.note.test { border: 2px dashed var(--muted); background: var(--sheet); }
+
+/* Ride stages strip, matching the in-app progress strip. */
+.stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 18px; }
+.stage { border-top: 5px solid var(--marigold); padding-top: 6px; font-size: .85rem; }
+.stage b { display: block; font-family: var(--font-display); font-stretch: 112%; font-size: .95rem; }
+.stage:nth-child(2) { border-color: var(--rose); } .stage:nth-child(3) { border-color: var(--emerald); } .stage:nth-child(4) { border-color: var(--indigo); }
+
+table { width: 100%; border-collapse: collapse; background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: .95rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--indigo-soft); font-family: var(--font-display); font-stretch: 112%; }
+tr:last-child td { border-bottom: 0; }
+.table-wrap { overflow-x: auto; }
+
+footer { background: var(--indigo); color: #c9cbe3; text-align: center; padding: 24px 16px; font-size: .9rem; }
+footer .brand-urdu { font-size: 1.3rem; }
+@media (max-width: 560px) { .header nav { gap: 12px; font-size: .9rem; } .stages { grid-template-columns: 1fr 1fr; } }
+@media print { .header { position: static; } .hero, .header, footer { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .flow { break-inside: avoid; } }
+
+/* Deployment page additions */
+.diagram { background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+.lane { display: grid; gap: 10px; align-items: center; }
+.flow { min-width: 0; }
+.status { white-space: nowrap; }
+@media (min-width: 900px) { .lane { grid-template-columns: 1fr auto 1fr auto 1.3fr auto 1fr; } }
+.node { border: 2px solid var(--c, var(--indigo)); border-radius: 10px; padding: 12px 14px; background: var(--sheet); }
+.node b { display: block; font-family: var(--font-display); font-stretch: 112%; font-size: 1rem; }
+.node small { color: var(--muted); display: block; }
+.node.group { border-style: dashed; display: grid; gap: 8px; }
+.arrow { align-self: center; justify-self: center; font-weight: 800; color: var(--muted); }
+@media (max-width: 899px) { .arrow { transform: rotate(90deg); } }
+code, pre { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: .9em; }
+code { background: var(--indigo-soft); padding: 1px 6px; border-radius: 6px; }
+pre { background: var(--indigo); color: #e8e9f3; padding: 14px 16px; border-radius: 10px; overflow-x: auto; margin: 8px 0 12px; }
+pre code { background: none; padding: 0; color: inherit; }
+.status { display: inline-block; font-size: .8rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+.status.live { background: var(--emerald-soft); color: var(--emerald); }
+.status.no { background: var(--signal-soft); color: var(--signal); }
+.status.warn { background: var(--marigold-soft); color: #7a5600; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <a class="brand" href="#top"><span class="brand-urdu" lang="ur">سفر</span><span class="brand-latin">Safar</span></a>
+  <nav aria-label="Sections">
+    <a href="#how">Setup</a>
+    <a href="#run">Run it</a>
+    <a href="#limits">Limits</a>
+  </nav>
+</header>
+
+<div class="hero" id="top">
+  <div class="hero-inner">
+    <div>
+      <h1>How <span class="title-urdu" lang="ur">سفر</span> is deployed</h1>
+      <p>The live demo runs on free services only: the website on Vercel, the backend on this computer behind a Cloudflare tunnel, and the data in Neon and Upstash. This page explains how the parts connect, how to start and restart it, and what to change before real users.</p>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <section class="part" style="--c: var(--marigold)">
+    <div class="part-head"><h2>Where it lives</h2><p>Live at <a href="https://safar-kero.vercel.app">safar-kero.vercel.app</a></p></div>
+    <div class="diagram" role="img" aria-label="Browser to Vercel frontend, which calls the backend through a Cloudflare tunnel; the backend runs in Docker on this computer and uses Neon Postgres and Upstash Redis.">
+      <div class="lane">
+        <div class="node" style="--c: var(--indigo)"><b>Rider, driver or admin</b><small>Any browser or phone</small></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="node" style="--c: var(--marigold)"><b>Vercel</b><small>Next.js frontend</small><small>safar-kero.vercel.app</small></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="node group" style="--c: var(--rose)">
+          <b>This computer (Docker)</b>
+          <div class="node" style="--c: var(--rose)"><b>Cloudflare tunnel</b><small>Public HTTPS address *.trycloudflare.com</small></div>
+          <div class="node" style="--c: var(--rose)"><b>Backend</b><small>NestJS API + live updates (Socket.IO)</small></div>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="node group" style="--c: var(--emerald)">
+          <b>Cloud data, Singapore</b>
+          <div class="node" style="--c: var(--emerald)"><b>Neon</b><small>Postgres + PostGIS: users, rides, wallet</small></div>
+          <div class="node" style="--c: var(--emerald)"><b>Upstash</b><small>Redis: online drivers, price quotes</small></div>
+        </div>
+      </div>
+    </div>
+    <p class="note tip">The browser loads the website from Vercel, then talks to the backend directly through the tunnel. The routes on the map come from the public OSRM routing server, called by the backend.</p>
+  </section>
+
+  <section class="part" id="how" style="--c: var(--indigo)">
+    <div class="part-head"><h2>The parts</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Part</th><th>Service</th><th>Where</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Website</td><td>Vercel (Hobby, free). Project <code>safar</code>, built from the <code>frontend/</code> folder of the private GitHub repo <code>furqaniq/safar</code>, branch <code>main</code>.</td><td>safar-kero.vercel.app</td><td><span class="status live">Live</span></td></tr>
+          <tr><td>Backend</td><td>The <code>backend</code> Docker container on this computer.</td><td>Port 4000 locally</td><td><span class="status warn">Only while this computer is on</span></td></tr>
+          <tr><td>Public address</td><td>Cloudflare quick tunnel: the <code>tunnel</code> container (image <code>cloudflare/cloudflared</code>).</td><td>A new <code>*.trycloudflare.com</code> address on each start</td><td><span class="status warn">Changes on restart</span></td></tr>
+          <tr><td>Database</td><td>Neon (free), project <code>safar</code>, Postgres 16 with PostGIS.</td><td>Singapore (aws-ap-southeast-1)</td><td><span class="status live">Live</span></td></tr>
+          <tr><td>Redis</td><td>Upstash (free), database <code>safar-redis</code>.</td><td>Singapore</td><td><span class="status live">Live</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flows" style="margin-top:16px">
+      <article class="flow">
+        <h3>Settings and secrets</h3>
+        <p>All secrets live in <code>.env</code> in the project folder. Git ignores it, so it never reaches GitHub. Never paste these values in chat or commit them.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Name in <code>.env</code></th><th>What it is</th></tr></thead>
+          <tbody>
+            <tr><td><code>CLOUD_DATABASE_URL</code></td><td>Neon connection address, with password</td></tr>
+            <tr><td><code>REDIS_URL</code></td><td>Upstash address (<code>rediss://</code>), with password</td></tr>
+            <tr><td><code>CLOUD_JWT_SECRET</code></td><td>Signs login sessions. Changing it logs everyone out.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note tip">Vercel holds one setting: <code>NEXT_PUBLIC_API_URL</code>, the tunnel address. The start script updates it for you.</p>
+      </article>
+      <article class="flow">
+        <h3>The files</h3>
+        <ul>
+          <li><code>docker-compose.yml</code>: the normal local setup, with a local database and Redis.</li>
+          <li><code>docker-compose.tunnel.yml</code>: switches the backend to Neon and Upstash and adds the tunnel. Used only by the start script.</li>
+          <li><code>deploy/tunnel/up.sh</code>: starts everything and points Vercel at the tunnel.</li>
+        </ul>
+        <p>Running <code>docker compose up -d</code> on its own still uses the <b>local</b> database, which is handy for development.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="part" id="run" style="--c: var(--emerald)">
+    <div class="part-head"><h2>Start or restart the live demo</h2><p>After every reboot or Docker restart.</p></div>
+    <div class="flows">
+      <article class="flow wide">
+        <pre><code>cd ~/"Desktop/Ai work/Ride-Hailing-app"
+deploy/tunnel/up.sh</code></pre>
+        <p>It takes about 2 minutes. The script:</p>
+        <ol class="steps">
+          <li>Starts the backend, connected to Neon and Upstash, and the tunnel.</li>
+          <li>Reads the tunnel's new public address from its logs.</li>
+          <li>Waits until the backend answers through the tunnel at <code>/health</code>.</li>
+          <li>Saves that address in Vercel as <code>NEXT_PUBLIC_API_URL</code>, using Composio's Vercel connection.</li>
+          <li>Redeploys the website, because the address is built into the page, and waits until it's ready.<span class="see">It ends with "Live: https://safar-kero.vercel.app (backend: …)".</span></li>
+        </ol>
+        <p class="note tip">If Docker says "permission denied", log out of Ubuntu and back in once, or run <code>sg docker -c "deploy/tunnel/up.sh"</code>.</p>
+      </article>
+      <article class="flow">
+        <h3>Check that it's working</h3>
+        <ol class="steps">
+          <li>Open <a href="https://safar-kero.vercel.app">safar-kero.vercel.app</a> and log in as <code>passenger@demo.com</code> with <code>Demo@1234</code>.</li>
+          <li>For the backend alone, open <code>&lt;tunnel address&gt;/health</code>.<span class="see">It shows <code>{"ok":true,…}</code>.</span></li>
+        </ol>
+      </article>
+      <article class="flow">
+        <h3>Stop the live demo</h3>
+        <pre><code>docker compose -f docker-compose.yml \
+  -f docker-compose.tunnel.yml stop tunnel</code></pre>
+        <p>The website stays up but can't reach the backend. The data stays in Neon and Upstash.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="part" id="limits" style="--c: var(--signal)">
+    <div class="part-head"><h2>Limits of this setup</h2><p>Fine for demos. Not for real riders.</p></div>
+    <div class="flows">
+      <article class="flow"><h3>Only while this computer is on</h3><p>If it sleeps, shuts down or loses internet, the website loads but nothing works: no login, no rides.</p></article>
+      <article class="flow"><h3>The address changes</h3><p>Every tunnel restart gets a new address, so the website must be redeployed by running <code>up.sh</code> again. A fixed address needs a Cloudflare named tunnel and your own domain, about $10/year.</p></article>
+      <article class="flow"><h3>Public demo accounts</h3><p>Anyone with the link can log in as <code>admin@demo.com</code> with the published password <code>Demo@1234</code>. Change it, or remove the demo admin, before sharing the link widely.</p></article>
+      <article class="flow"><h3>Test mode is on</h3><p>Anyone can add test drivers. Set <code>SIM_ENABLED=false</code> for the backend before real use.</p></article>
+      <article class="flow"><h3>Free-tier limits</h3><p>Neon pauses an idle database, so the first query after a pause is a little slower. Upstash caps monthly commands. Both are far above what a demo uses.</p></article>
+      <article class="flow"><h3>Previews are locked</h3><p>Vercel's per-deployment addresses ask for a Vercel login. Only <code>safar-kero.vercel.app</code> is public.</p></article>
+    </div>
+  </section>
+
+  <section class="part" style="--c: var(--rose)">
+    <div class="part-head"><h2>Why this setup</h2><p>Every option tried, so nobody has to repeat it.</p></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Option</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Render (free web service and Key Value)</td><td><span class="status no">Needs a card</span> Render asks for card details even for free services. Everything else was ready.</td></tr>
+          <tr><td>Hugging Face Docker Spaces</td><td><span class="status no">Not free</span> Only static Spaces are free now. The code would also have had to be public.</td></tr>
+          <tr><td>Koyeb</td><td><span class="status no">No free plan</span> After joining Mistral AI, plans start at $29/month.</td></tr>
+          <tr><td>Fly.io, Railway, Northflank</td><td><span class="status no">Card or trial only</span> Not tried.</td></tr>
+          <tr><td>This computer + Cloudflare tunnel</td><td><span class="status live">In use</span> Free, no card, but depends on this computer.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="part" style="--c: var(--emerald)">
+    <div class="part-head"><h2>Moving to real hosting</h2><p>When it's time for real users.</p></div>
+    <div class="flows">
+      <article class="flow wide">
+        <p>Only the backend has to move. Vercel, Neon and Upstash stay as they are.</p>
+        <ol class="steps">
+          <li>Pick a host for the backend's Docker image: <b>Render</b> once a card is on file (free plan, sleeps when idle, or about $7/month always on), or a small VPS such as Oracle Cloud Always Free or Hetzner.</li>
+          <li>Give it the same three settings as <code>.env</code>: database URL, Redis URL and JWT secret.</li>
+          <li>Set Vercel's <code>NEXT_PUBLIC_API_URL</code> to the new fixed address and redeploy once. No more address changes.</li>
+          <li>Before launch: set <code>SIM_ENABLED=false</code>, remove or re-password the demo accounts, and switch the database from automatic schema sync to migrations.</li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span class="brand-urdu" lang="ur">سفر</span> Safar deployment notes. Last updated 29 October 2026.
+</footer>
+
+</body>
+</html>
