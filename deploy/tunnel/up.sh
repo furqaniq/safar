@@ -11,7 +11,8 @@ ACCOUNT=vercel-relink
 compose() { docker compose -f docker-compose.yml -f docker-compose.tunnel.yml "$@"; }
 
 echo "Starting the backend (cloud databases) and the tunnel…"
-compose up -d --build backend tunnel
+compose up -d --build backend
+compose up -d --force-recreate tunnel
 
 echo "Waiting for the tunnel address…"
 url=""

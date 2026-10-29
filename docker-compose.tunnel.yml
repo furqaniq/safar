@@ -10,7 +10,7 @@ services:
 
   tunnel:
     image: cloudflare/cloudflared:2025.10.0
-    command: tunnel --no-autoupdate --url http://backend:4000
+    command: tunnel --no-autoupdate --protocol http2 --url http://backend:4000
     depends_on:
       - backend
     restart: unless-stopped

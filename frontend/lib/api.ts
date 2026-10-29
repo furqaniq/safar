@@ -68,6 +68,8 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
     method: opts.method ?? (opts.body !== undefined ? 'POST' : 'GET'),
     headers: {
       'content-type': 'application/json',
+      // Skips ngrok's free-plan warning page; ignored by every other host.
+      'ngrok-skip-browser-warning': '1',
       ...(session ? { authorization: `Bearer ${session.token}` } : {}),
     },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,

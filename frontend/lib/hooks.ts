@@ -25,7 +25,7 @@ export function useSocket(enabled: boolean, handlers: Record<string, (data: any)
   useEffect(() => {
     const s = getSession();
     if (!enabled || !s) return;
-    const socket: Socket = io(apiBase(), { auth: { token: s.token }, transports: ['websocket', 'polling'] });
+    const socket: Socket = io(apiBase(), { auth: { token: s.token }, transports: ['websocket', 'polling'], extraHeaders: { 'ngrok-skip-browser-warning': '1' } });
     socket.onAny((event, data) => ref.current[event]?.(data));
     return () => {
       socket.disconnect();

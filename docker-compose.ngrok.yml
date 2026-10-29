@@ -1,0 +1,13 @@
+services:
+  backend:
+    environment:
+      DATABASE_URL: ${CLOUD_DATABASE_URL:?set CLOUD_DATABASE_URL in .env}
+      REDIS_URL: ${REDIS_URL:?set REDIS_URL in .env}
+      JWT_SECRET: ${CLOUD_JWT_SECRET:?set CLOUD_JWT_SECRET in .env}
+  ngrok:
+    image: ngrok/ngrok:3-alpine
+    command: http backend:4000 --url=${NGROK_DOMAIN:?set NGROK_DOMAIN in .env} --log=stdout
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:?set NGROK_AUTHTOKEN in .env}
+    depends_on: [backend]
+    restart: unless-stopped
