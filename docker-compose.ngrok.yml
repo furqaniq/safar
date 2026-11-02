@@ -1,5 +1,7 @@
 services:
   backend:
+    # Public resolvers: the router's DNS sometimes stops answering containers.
+    dns: [1.1.1.1, 8.8.8.8]
     environment:
       DATABASE_URL: ${CLOUD_DATABASE_URL:?set CLOUD_DATABASE_URL in .env}
       REDIS_URL: ${REDIS_URL:?set REDIS_URL in .env}
@@ -9,5 +11,6 @@ services:
     command: http backend:4000 --url=${NGROK_DOMAIN:?set NGROK_DOMAIN in .env} --log=stdout
     environment:
       NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:?set NGROK_AUTHTOKEN in .env}
+    dns: [1.1.1.1, 8.8.8.8]
     depends_on: [backend]
     restart: unless-stopped

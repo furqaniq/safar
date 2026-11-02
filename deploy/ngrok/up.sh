@@ -12,11 +12,10 @@ ACCOUNT=vercel-relink
 url="https://${NGROK_DOMAIN#https://}"
 compose() { docker compose -f docker-compose.yml -f docker-compose.ngrok.yml "$@"; }
 
-echo "Stopping the Cloudflare tunnel if it is running…"
-docker compose -f docker-compose.yml -f docker-compose.tunnel.yml stop tunnel >/dev/null 2>&1 || true
-
 echo "Starting the backend (cloud databases) and ngrok…"
-compose up -d --build backend ngrok
+# Reuses the built image; pass --build after backend code changes.
+if [ "${1:-}" = "--build" ]; then compose build backend; fi
+compose up -d backend ngrok
 
 echo "Waiting for the backend at $url…"
 for _ in $(seq 1 40); do
@@ -27,7 +26,7 @@ curl -sf -H 'ngrok-skip-browser-warning: 1' "$url/health" >/dev/null || { echo "
 
 current=$(composio proxy "https://api.vercel.com/v9/projects/$PROJECT/env?decrypt=true&teamId=$TEAM" \
   --toolkit vercel --account "$ACCOUNT" 2>/dev/null |
-  python3 -c "import json,sys,re; t=sys.stdin.read(); m=re.search(r'\"key\":\s*\"NEXT_PUBLIC_API_URL\"[^}]*?\"value\":\s*\"([^\"]*)\"', t); print(m.group(1) if m else '')" || true)
+  python3 -c "import json,sys; print(next((e.get('value','') for e in json.load(sys.stdin).get('envs',[]) if e.get('key')=='NEXT_PUBLIC_API_URL'),''))" || true)
 if [ "$current" = "$url" ] && [ "${1:-}" != "--redeploy" ]; then
   echo "Vercel already points at $url. Nothing to redeploy."
   echo "Live: https://safar-kero.vercel.app  (backend: $url)"
