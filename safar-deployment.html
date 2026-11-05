@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Safar Deployment</title>
-<meta name="description" content="How Safar is deployed: Vercel frontend, a local backend published through ngrok, Neon Postgres and Upstash Redis.">
+<meta name="description" content="How Safar is deployed: Vercel frontend, the backend on Render, Neon Postgres and Upstash Redis.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@100..150,400..900&family=Hanken+Grotesk:wght@400..800&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet">
@@ -135,7 +135,7 @@ pre code { background: none; padding: 0; color: inherit; }
   <div class="hero-inner">
     <div>
       <h1>How <span class="title-urdu" lang="ur">سفر</span> is deployed</h1>
-      <p>The live demo runs on free services only: the website on Vercel, the backend on this computer behind ngrok, and the data in Neon and Upstash. This page explains how the parts connect, how to start and restart it, and what to change before real users.</p>
+      <p>The live demo runs on free services only: the website on Vercel, the backend on Render, and the data in Neon and Upstash. This page explains how the parts connect, how to deploy and restart it, and what to change before real users.</p>
     </div>
   </div>
 </div>
@@ -144,15 +144,15 @@ pre code { background: none; padding: 0; color: inherit; }
 
   <section class="part" style="--c: var(--marigold)">
     <div class="part-head"><h2>Where it lives</h2><p>Live at <a href="https://safar-kero.vercel.app">safar-kero.vercel.app</a></p></div>
-    <div class="diagram" role="img" aria-label="Browser to Vercel frontend, which calls the backend through ngrok; the backend runs in Docker on this computer and uses Neon Postgres and Upstash Redis.">
+    <div class="diagram" role="img" aria-label="Browser to Vercel frontend, which calls the backend on Render; the backend runs in Docker on Render and uses Neon Postgres and Upstash Redis.">
       <div class="lane">
         <div class="node" style="--c: var(--indigo)"><b>Rider, driver or admin</b><small>Any browser or phone</small></div>
         <div class="arrow" aria-hidden="true">→</div>
         <div class="node" style="--c: var(--marigold)"><b>Vercel</b><small>Next.js frontend</small><small>safar-kero.vercel.app</small></div>
         <div class="arrow" aria-hidden="true">→</div>
         <div class="node group" style="--c: var(--rose)">
-          <b>This computer (Docker)</b>
-          <div class="node" style="--c: var(--rose)"><b>ngrok</b><small>Fixed HTTPS address efficient-emoticon-backfire.ngrok-free.dev</small></div>
+          <b>Render, Singapore</b>
+          <div class="node" style="--c: var(--rose)"><b>safar-backend</b><small>Docker image built from backend/ on every push to main</small></div>
           <div class="node" style="--c: var(--rose)"><b>Backend</b><small>NestJS API + live updates (Socket.IO)</small></div>
         </div>
         <div class="arrow" aria-hidden="true">→</div>
@@ -163,7 +163,7 @@ pre code { background: none; padding: 0; color: inherit; }
         </div>
       </div>
     </div>
-    <p class="note tip">The browser loads the website from Vercel, then talks to the backend directly through ngrok. The routes on the map come from the public OSRM routing server, called by the backend.</p>
+    <p class="note tip">The browser loads the website from Vercel, then talks to the backend directly at its fixed Render address. The routes on the map come from the public OSRM routing server, called by the backend.</p>
   </section>
 
   <section class="part" id="how" style="--c: var(--indigo)">
@@ -173,8 +173,7 @@ pre code { background: none; padding: 0; color: inherit; }
         <thead><tr><th>Part</th><th>Service</th><th>Where</th><th>Status</th></tr></thead>
         <tbody>
           <tr><td>Website</td><td>Vercel (Hobby, free). Project <code>safar</code>, built from the <code>frontend/</code> folder of the private GitHub repo <code>furqaniq/safar</code>, branch <code>main</code>.</td><td>safar-kero.vercel.app</td><td><span class="status live">Live</span></td></tr>
-          <tr><td>Backend</td><td>The <code>backend</code> Docker container on this computer.</td><td>Port 4000 locally</td><td><span class="status warn">Only while this computer is on</span></td></tr>
-          <tr><td>Public address</td><td>ngrok (free): the <code>ngrok</code> container (image <code>ngrok/ngrok</code>) with your free fixed domain.</td><td>efficient-emoticon-backfire.ngrok-free.dev</td><td><span class="status live">Fixed</span></td></tr>
+          <tr><td>Backend</td><td>Render (free) web service <code>safar-backend</code>. Docker image built from the <code>backend/</code> folder of <code>furqaniq/safar</code> on every push to <code>main</code>.</td><td>safar-backend-4f9z.onrender.com</td><td><span class="status live">Live</span></td></tr>
           <tr><td>Database</td><td>Neon (free), project <code>safar</code>, Postgres 16 with PostGIS.</td><td>Singapore (aws-ap-southeast-1)</td><td><span class="status live">Live</span></td></tr>
           <tr><td>Redis</td><td>Upstash (free), database <code>safar-redis</code>.</td><td>Singapore</td><td><span class="status live">Live</span></td></tr>
         </tbody>
@@ -184,25 +183,24 @@ pre code { background: none; padding: 0; color: inherit; }
     <div class="flows" style="margin-top:16px">
       <article class="flow">
         <h3>Settings and secrets</h3>
-        <p>All secrets live in <code>.env</code> in the project folder. Git ignores it, so it never reaches GitHub. Never paste these values in chat or commit them.</p>
+        <p>The local copies of every secret live in <code>.env</code> in the project folder. Git ignores it, so it never reaches GitHub. Never paste these values in chat or commit them.</p>
         <div class="table-wrap"><table>
           <thead><tr><th>Name in <code>.env</code></th><th>What it is</th></tr></thead>
           <tbody>
             <tr><td><code>CLOUD_DATABASE_URL</code></td><td>Neon connection address, with password</td></tr>
             <tr><td><code>REDIS_URL</code></td><td>Upstash address (<code>rediss://</code>), with password</td></tr>
             <tr><td><code>CLOUD_JWT_SECRET</code></td><td>Signs login sessions. Changing it logs everyone out.</td></tr>
-            <tr><td><code>NGROK_AUTHTOKEN</code></td><td>Lets the ngrok container use your ngrok account</td></tr>
-            <tr><td><code>NGROK_DOMAIN</code></td><td>Your free fixed ngrok address</td></tr>
           </tbody>
         </table></div>
-        <p class="note tip">Vercel holds one setting: <code>NEXT_PUBLIC_API_URL</code>, the ngrok address. The start script sets it the first time; it never needs to change after that.</p>
+        <p>Render holds the same values as environment variables on the service (<code>DATABASE_URL</code>, <code>REDIS_URL</code>, <code>JWT_SECRET</code>, <code>OSRM_URL</code>, <code>SIM_ENABLED</code>), set once in its dashboard. They are not read from <code>.env</code> at runtime.</p>
+        <p class="note tip">Vercel holds one setting: <code>NEXT_PUBLIC_API_URL</code>, the Render address. It is set once and never needs to change, because Render gives the service a fixed address.</p>
       </article>
       <article class="flow">
         <h3>The files</h3>
         <ul>
+          <li><code>backend/Dockerfile</code>: the image Render builds on every push to <code>main</code>.</li>
           <li><code>docker-compose.yml</code>: the normal local setup, with a local database and Redis.</li>
-          <li><code>docker-compose.ngrok.yml</code>: switches the backend to Neon and Upstash and adds ngrok. Used only by the start script.</li>
-          <li><code>deploy/ngrok/up.sh</code>: starts everything and points Vercel at ngrok if it isn't already.</li>
+          <li><code>docker-compose.ngrok.yml</code> and <code>deploy/ngrok/up.sh</code>: the old local tunnel setup, kept for development. Running the script repoints Vercel at ngrok, away from Render.</li>
         </ul>
         <p>Running <code>docker compose up -d</code> on its own still uses the <b>local</b> database, which is handy for development.</p>
       </article>
@@ -210,32 +208,29 @@ pre code { background: none; padding: 0; color: inherit; }
   </section>
 
   <section class="part" id="run" style="--c: var(--emerald)">
-    <div class="part-head"><h2>Start or restart the live demo</h2><p>After every reboot or Docker restart.</p></div>
+    <div class="part-head"><h2>Deploy the backend</h2><p>After every backend change. The website never needs a redeploy, because the address never changes.</p></div>
     <div class="flows">
       <article class="flow wide">
-        <pre><code>cd ~/"Desktop/Ai work/Ride-Hailing-app"
-deploy/ngrok/up.sh</code></pre>
-        <p>It usually takes under a minute. The script:</p>
+        <pre><code>git push origin main   # touches backend/**</code></pre>
+        <p>Render does the rest, in about 2–3 minutes:</p>
         <ol class="steps">
-          <li>Starts the backend, connected to Neon and Upstash, and ngrok.</li>
-          <li>Waits until the backend answers at the ngrok address, <code>/health</code>.</li>
-          <li>Checks Vercel's <code>NEXT_PUBLIC_API_URL</code>, using Composio's Vercel connection. If it already holds the ngrok address, it stops here with no redeploy.</li>
-          <li>Otherwise it saves the address and redeploys the website, because the address is built into the page. Add <code>--redeploy</code> to force this. After changing backend code, add <code>--build</code> to rebuild the backend image.<span class="see">It ends with "Live: https://safar-kero.vercel.app (backend: …)".</span></li>
+          <li>It sees a commit that changes <code>backend/**</code> and builds the Docker image from <code>backend/Dockerfile</code>.</li>
+          <li>It swaps in the new container and waits for the health check at <code>/health</code>.<span class="see">Commits that only touch <code>frontend/</code> or docs do not restart the backend.</span></li>
+          <li>To deploy by hand instead, open the service in the Render dashboard and press Deploy.<span class="see">Dashboard: dashboard.render.com/web/srv-dbm47ddg1s2s73c31sug</span></li>
         </ol>
-        <p class="note tip">If Docker says "permission denied", log out of Ubuntu and back in once, or run <code>sg docker -c "deploy/ngrok/up.sh"</code>.</p>
+        <p class="note tip">The frontend only needs a redeploy when <code>NEXT_PUBLIC_API_URL</code> changes. It already holds the Render address, so backend deploys never touch Vercel.</p>
       </article>
       <article class="flow">
         <h3>Check that it's working</h3>
         <ol class="steps">
           <li>Open <a href="https://safar-kero.vercel.app">safar-kero.vercel.app</a> and log in as <code>passenger@demo.com</code> with <code>Demo@1234</code>.</li>
-          <li>For the backend alone, open <code>https://efficient-emoticon-backfire.ngrok-free.dev/health</code>. ngrok first shows a warning page in a browser; click Visit Site.<span class="see">It shows <code>{"ok":true,…}</code>.</span></li>
+          <li>For the backend alone, open <code>https://safar-backend-4f9z.onrender.com/health</code>.<span class="see">It shows <code>{"ok":true,…}</code>. If the service was asleep, the first load takes about 30 seconds while it wakes.</span></li>
         </ol>
       </article>
       <article class="flow">
         <h3>Stop the live demo</h3>
-        <pre><code>docker compose -f docker-compose.yml \
-  -f docker-compose.ngrok.yml stop ngrok</code></pre>
-        <p>The website stays up but can't reach the backend. The data stays in Neon and Upstash.</p>
+        <p>In the Render dashboard, open <code>safar-backend</code> and suspend the service (free instances also sleep on their own after 15 minutes without requests).</p>
+        <p>The website stays up but can't reach the backend until it wakes again. The data stays in Neon and Upstash.</p>
       </article>
     </div>
   </section>
@@ -243,8 +238,8 @@ deploy/ngrok/up.sh</code></pre>
   <section class="part" id="limits" style="--c: var(--signal)">
     <div class="part-head"><h2>Limits of this setup</h2><p>Fine for demos. Not for real riders.</p></div>
     <div class="flows">
-      <article class="flow"><h3>Only while this computer is on</h3><p>If it sleeps, shuts down or loses internet, the website loads but nothing works: no login, no rides.</p></article>
-      <article class="flow"><h3>ngrok free-plan caps</h3><p>The free plan limits monthly data and requests. Live updates and test cars use both, so a busy demo can hit the cap, and ngrok stops serving until the next month. Visitors who open the backend address directly see a warning page first; the app itself skips it.</p></article>
+      <article class="flow"><h3>Render sleeps when idle</h3><p>Free instances stop after 15 minutes without requests. The first visitor after that waits about 30 seconds while the backend wakes; everyone after them is normal. A paid plan ($7/month) removes this.</p></article>
+      <article class="flow"><h3>500 free hours a month</h3><p>Render's free plan counts each awake hour. Sleeping stretches the 500 hours to roughly 16 hours a day, but a month of heavy around-the-clock traffic would run out before the month ends.</p></article>
       <article class="flow"><h3>Public demo accounts</h3><p>Anyone with the link can log in as <code>admin@demo.com</code> with the published password <code>Demo@1234</code>. Change it, or remove the demo admin, before sharing the link widely.</p></article>
       <article class="flow"><h3>Test mode is on</h3><p>Anyone can add test drivers. Set <code>SIM_ENABLED=false</code> for the backend before real use.</p></article>
       <article class="flow"><h3>Free-tier limits</h3><p>Neon pauses an idle database, so the first query after a pause is a little slower. Upstash caps monthly commands. Both are far above what a demo uses.</p></article>
@@ -258,12 +253,12 @@ deploy/ngrok/up.sh</code></pre>
       <table>
         <thead><tr><th>Option</th><th>Result</th></tr></thead>
         <tbody>
-          <tr><td>Render (free web service and Key Value)</td><td><span class="status no">Needs a card</span> Render asks for card details even for free services. Everything else was ready.</td></tr>
+          <tr><td>Render (free web service)</td><td><span class="status live">In use</span> Built from GitHub in Docker, Singapore region. Sleeps when idle; that is the only catch.</td></tr>
           <tr><td>Hugging Face Docker Spaces</td><td><span class="status no">Not free</span> Only static Spaces are free now. The code would also have had to be public.</td></tr>
           <tr><td>Koyeb</td><td><span class="status no">No free plan</span> After joining Mistral AI, plans start at $29/month.</td></tr>
           <tr><td>Fly.io, Railway, Northflank</td><td><span class="status no">Card or trial only</span> Not tried.</td></tr>
           <tr><td>This computer + Cloudflare quick tunnel</td><td><span class="status no">Replaced</span> Free, but the address changed on every restart and sometimes stopped working after a dropped connection (error 1033), forcing a redeploy each time.</td></tr>
-          <tr><td>This computer + ngrok</td><td><span class="status live">In use</span> Free, no card, fixed address, but depends on this computer and has monthly caps.</td></tr>
+          <tr><td>This computer + ngrok</td><td><span class="status no">Replaced</span> Free and fixed, but the backend only ran while this computer was on, and the free plan had monthly caps. Render took its place.</td></tr>
         </tbody>
       </table>
     </div>
@@ -273,11 +268,11 @@ deploy/ngrok/up.sh</code></pre>
     <div class="part-head"><h2>Moving to real hosting</h2><p>When it's time for real users.</p></div>
     <div class="flows">
       <article class="flow wide">
-        <p>Only the backend has to move. Vercel, Neon and Upstash stay as they are.</p>
+        <p>The backend already lives on Render. Vercel, Neon and Upstash stay as they are. What is left before real users:</p>
         <ol class="steps">
-          <li>Pick a host for the backend's Docker image: <b>Render</b> once a card is on file (free plan, sleeps when idle, or about $7/month always on), or a small VPS such as Oracle Cloud Always Free or Hetzner.</li>
-          <li>Give it the same three settings as <code>.env</code>: database URL, Redis URL and JWT secret.</li>
-          <li>Set Vercel's <code>NEXT_PUBLIC_API_URL</code> to the new fixed address and redeploy once. No more address changes.</li>
+          <li>Leave the free plan: a paid instance (about $7/month) stays awake, or move the same Docker image to a small VPS such as Oracle Cloud Always Free or Hetzner.</li>
+          <li>The settings are already on the service; nothing to copy. Keep them in the Render dashboard, not in Git.</li>
+          <li>Vercel already points at the fixed address. If the service is ever recreated, update <code>NEXT_PUBLIC_API_URL</code> and redeploy the website once.</li>
           <li>Before launch: set <code>SIM_ENABLED=false</code>, remove or re-password the demo accounts, and switch the database from automatic schema sync to migrations.</li>
         </ol>
       </article>
@@ -287,7 +282,7 @@ deploy/ngrok/up.sh</code></pre>
 </main>
 
 <footer>
-  <span class="brand-urdu" lang="ur">سفر</span> Safar deployment notes. Last updated 29 October 2026.
+  <span class="brand-urdu" lang="ur">سفر</span> Safar deployment notes. Last updated 5 November 2026.
 </footer>
 
 </body>
